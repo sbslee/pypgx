@@ -4,6 +4,8 @@ Changelog
 0.29.0 (in development)
 -----------------------
 
+* :issue:`181`: Fix bug in :meth:`api.utils.predict_alleles` method where variants and their allele fractions in the ``VariantData`` column were ordered non-deterministically for star alleles defined by multiple variants (thanks `@hmartiniano <https://github.com/hmartiniano>`__).
+
 0.28.0 (2026-11-24)
 -------------------
 
