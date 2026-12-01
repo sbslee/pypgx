@@ -5,6 +5,7 @@ Changelog
 -----------------------
 
 * :issue:`181`: Fix bug in :meth:`api.utils.predict_alleles` method where variants and their allele fractions in the ``VariantData`` column were ordered non-deterministically for star alleles defined by multiple variants (thanks `@hmartiniano <https://github.com/hmartiniano>`__).
+* :issue:`182`: Update :meth:`api.utils.predict_alleles` method to run about 3x faster for large gene windows (e.g. DPYD from WGS data) by pre-filtering the input to variants that can define a star allele, instead of scanning every variant in the window. Allele calls are unchanged (thanks `@hmartiniano <https://github.com/hmartiniano>`__).
 
 0.28.0 (2026-11-24)
 -------------------
