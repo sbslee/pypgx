@@ -152,6 +152,9 @@ def collapse_alleles(gene, alleles, assembly='GRCh37'):
     >>> pypgx.collapse_alleles('CYP2B6', ['*6', '*7'])
     ['*7']
     """
+    if not is_target_gene(gene):
+        raise sdk.utils.NotTargetGeneError(gene)
+
     results = []
     for a in alleles:
         result = False
@@ -367,6 +370,9 @@ def get_default_allele(gene, assembly='GRCh37'):
     >>> pypgx.get_default_allele('CYP2D6', assembly='GRCh38')
     '*1'
     """
+    if not is_target_gene(gene):
+        raise sdk.utils.NotTargetGeneError(gene)
+
     df = load_gene_table()
     allele = df[df.Gene == gene][f'{assembly}Default'].values[0]
     return allele
@@ -621,6 +627,12 @@ def get_recommendation(drug, gene1, phenotype1, gene2=None, phenotype2=None):
     if gene2 is not None and gene2 not in list_genes(mode='all'):
         raise sdk.utils.GeneNotFoundError(gene2)
 
+    if not is_target_gene(gene1):
+        raise sdk.utils.NotTargetGeneError(gene1)
+
+    if gene2 is not None and not is_target_gene(gene2):
+        raise sdk.utils.NotTargetGeneError(gene2)
+
     if phenotype1 not in list_phenotypes(gene1):
         l = ', '.join([f"'{x}'" for x in list_phenotypes(gene1)])
         raise sdk.utils.PhenotypeNotFoundError(f"{phenotype1} in {gene1} (choices: {l})")
@@ -687,6 +699,9 @@ def get_ref_allele(gene):
     >>> pypgx.get_ref_allele('NAT1')
     '*4'
     """
+    if not is_target_gene(gene):
+        raise sdk.utils.NotTargetGeneError(gene)
+
     df = load_gene_table()
     allele = df[df.Gene == gene]['RefAllele'].values[0]
     return allele
@@ -850,6 +865,9 @@ def get_variant_synonyms(gene, assembly='GRCh37'):
     >>> pypgx.get_variant_synonyms('CYP2D6')
     {}
     """
+    if not is_target_gene(gene):
+        raise sdk.utils.NotTargetGeneError(gene)
+
     df = load_variant_table()
     df = df[df.Gene == gene]
     synonyms = {}
@@ -888,7 +906,7 @@ def list_alleles(gene, variants=None, assembly='GRCh37'):
     ['*4', '*6', '*7', '*13', '*19', '*20', '*26', '*34', '*36', '*37', '*38']
     """
     if not is_target_gene(gene):
-        raise NotTargetGeneError(gene)
+        raise sdk.utils.NotTargetGeneError(gene)
 
     df = load_allele_table()
     df = df[df.Gene == gene]
@@ -936,7 +954,7 @@ def list_functions(gene=None):
 
     if gene is not None:
         if not is_target_gene(gene):
-            raise NotTargetGeneError(gene)
+            raise sdk.utils.NotTargetGeneError(gene)
 
         df = df[df.Gene == gene]
 
@@ -1565,11 +1583,13 @@ def sort_alleles(
     >>> pypgx.sort_alleles(alleles, by='name')
     ['Reference', 'c.496A>G', 'c.557A>G', 'c.1627A>G (*5)', 'c.2194G>A (*6)']
     """
-    def func1(allele):
+    if by == 'priority':
         if gene is None:
             raise ValueError('Gene is required when sorting by priority')
         if not is_target_gene(gene):
             raise sdk.utils.NotTargetGeneError(gene)
+
+    def func1(allele):
         function = get_function(gene, allele)
         a = FUNCTION_ORDER.index(function)
         core_variants = list_variants(gene, alleles=allele, assembly=assembly, mode='core')
