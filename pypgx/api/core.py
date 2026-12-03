@@ -33,6 +33,9 @@ FUNCTION_ORDER = [
     'Normal Function',
     'Favorable Response',
     'Class IV (Normal)',
+    # Not a functional category. The G6PD 'MALE' haplotype is a placeholder for
+    # the single X chromosome in males, so it gets the lowest priority.
+    'Sex Chromosome',
 ]
 
 def build_definition_table(gene, assembly='GRCh37'):

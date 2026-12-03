@@ -30,6 +30,11 @@ class TestPypgx(unittest.TestCase):
 
         self.assertEqual(pypgx.list_genes(), list(df.Gene.unique()))
 
+        # Every function must be sortable by the sort_alleles method.
+        missing = set(df.Function) - set(pypgx.api.core.FUNCTION_ORDER)
+        if missing:
+            raise ValueError(f'Functions missing from FUNCTION_ORDER: {sorted(missing)}')
+
     def test_diplotype_table(self):
         df1 = pypgx.load_diplotype_table()
         df2 = pypgx.load_gene_table()
