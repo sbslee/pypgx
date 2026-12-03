@@ -19,7 +19,6 @@ def _plot_exons(gene, assembly, ax, fontsize=25):
     """Plot a gene model."""
     region = core.get_region(gene, assembly=assembly)
     chrom, start, end = common.parse_region(region)
-    df = core.load_gene_table()
     starts1 = core.get_exon_starts(gene, assembly=assembly)
     ends1 = core.get_exon_ends(gene, assembly=assembly)
     paralog = core.get_paralog(gene)
@@ -452,7 +451,7 @@ def plot_vcf_read_depth(
     chrom, start, end = common.parse_region(region)
 
     if samples is None:
-        samples = cf.samples
+        samples = vf.samples
     else:
         samples = common.parse_list_or_file(samples)
 

@@ -1331,14 +1331,16 @@ def load_variant_table():
     --------
 
     >>> import pypgx
-    >>> df = pypgx.load_phenotype_table()
+    >>> df = pypgx.load_variant_table()
     >>> df.head()
-          Gene                              Phenotype                     Priority
-    0  CACNA1S               Uncertain Susceptibility                  Normal Risk
-    1  CACNA1S  Malignant Hyperthermia Susceptibility  Abnormal/Priority/High Risk
-    2     CFTR                     Favorable Response                         None
-    3     CFTR                   Unfavorable Response                         None
-    4     CFTR                          Indeterminate                         None
+        Gene      GRCh37Name      GRCh38Name  ... Impact GRCh37Synonym  GRCh38Synonym
+    0  ABCB1  7-87138645-A-G  7-87509329-A-G  ...    NaN           NaN            NaN
+    1  ABCB1  7-87160618-A-C  7-87531302-A-C  ...  A893S           NaN            NaN
+    2  ABCB1  7-87179601-A-G  7-87550285-A-G  ...    NaN           NaN            NaN
+    3  ABCG2  4-89052323-G-T  4-88131171-G-T  ...  Q141K           NaN            NaN
+    4  ACYP2  2-54395259-G-A  2-54168122-G-A  ...    NaN           NaN            NaN
+    <BLANKLINE>
+    [5 rows x 13 columns]
     """
     b = BytesIO(pkgutil.get_data(__name__, 'data/variant-table.csv'))
     df = pd.read_csv(b)
