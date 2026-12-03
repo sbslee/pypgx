@@ -474,7 +474,7 @@ def get_function(gene, allele):
     >>> pypgx.get_function('UGT1A1', '*80+*37')
     'Decreased Function'
     >>> pypgx.get_function('CYP2D6', '*140')
-    nan
+    'Unknown Function'
     """
     if not is_target_gene(gene):
         raise sdk.utils.NotTargetGeneError(gene)
