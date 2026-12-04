@@ -482,6 +482,7 @@ def get_exon_starts(gene, assembly='GRCh37'):
     s = df[f'{assembly}ExonStarts'].values[0]
     return [int(x) for x in s.strip(',').split(',')]
 
+@functools.lru_cache(maxsize=None)
 def get_function(gene, allele):
     """
     Get matched function from the allele table.
@@ -516,7 +517,7 @@ def get_function(gene, allele):
     if not is_target_gene(gene):
         raise sdk.utils.NotTargetGeneError(gene)
 
-    df = load_allele_table()
+    df = _read_table('allele-table')
     df = df[(df.Gene == gene) & (df.StarAllele == allele)]
 
     if df.empty:
@@ -707,6 +708,7 @@ def get_recommendation(drug, gene1, phenotype1, gene2=None, phenotype2=None):
     else:
         return df[(df.Gene2 == gene1) & (df.Phenotype2 == phenotype1) & (df.Gene1 == gene2) & (df.Phenotype1 == phenotype2)].Recommendation.values[0]
 
+@functools.lru_cache(maxsize=None)
 def get_ref_allele(gene):
     """
     Get the reference allele for target gene.
@@ -733,7 +735,7 @@ def get_ref_allele(gene):
     if not is_target_gene(gene):
         raise sdk.utils.NotTargetGeneError(gene)
 
-    df = load_gene_table()
+    df = _read_table('gene-table')
     allele = df[df.Gene == gene]['RefAllele'].values[0]
     return allele
 
@@ -831,6 +833,7 @@ def get_strand(gene):
 
     return df['Strand'].values[0]
 
+@functools.lru_cache(maxsize=None)
 def get_variant_impact(variant):
     """
     Get variant impact from the variant table.
@@ -862,7 +865,7 @@ def get_variant_impact(variant):
         raise sdk.utils.VariantNotFoundError(variant)
     pypgx.sdk.utils.VariantNotFoundError: 22-42524435-T-C
     """
-    df = load_variant_table()
+    df = _read_table('variant-table')
     df = df[(df.GRCh37Name == variant) | (df.GRCh38Name == variant)]
     if df.empty:
         raise sdk.utils.VariantNotFoundError(variant)
@@ -991,6 +994,30 @@ def list_functions(gene=None):
 
     return list(df.Function.unique())
 
+@functools.lru_cache(maxsize=None)
+def _list_genes(mode):
+    """
+    Return the gene names for one mode, as a hashable tuple.
+
+    Parameters
+    ----------
+    mode : {'any', 'target', 'control'}
+        Gene selection mode. Any other value selects every gene.
+
+    Returns
+    -------
+    tuple
+        Gene names, in table order.
+    """
+    df = _read_table('gene-table')
+
+    if mode == 'target':
+        df = df[df.Target]
+    elif mode == 'control':
+        df = df[df.Control]
+
+    return tuple(df.Gene)
+
 def list_genes(mode='target'):
     """
     List genes in the gene table.
@@ -1016,16 +1043,7 @@ def list_genes(mode='target'):
     >>> pypgx.list_genes(mode='all')[:5] # Includes pseudogenes
     ['CACNA1S', 'CFTR', 'CYP1A2', 'CYP2A6', 'CYP2A7']
     """
-    df = load_gene_table()
-
-    if mode == 'target':
-        df = df[df.Target]
-    elif mode == 'control':
-        df = df[df.Control]
-    else:
-        pass
-
-    return df.Gene.to_list()
+    return list(_list_genes(mode))
 
 def list_phenotypes(gene=None):
     """
