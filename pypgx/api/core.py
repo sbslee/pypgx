@@ -4,6 +4,7 @@ The core submodule is the main suite of tools for PGx research.
 
 import pkgutil
 import pathlib
+import functools
 from io import BytesIO
 import warnings
 
@@ -15,6 +16,36 @@ from fuc import pyvcf, common
 
 LINK_GENES = 'https://pypgx.readthedocs.io/en/latest/genes.html'
 PROGRAM_PATH = pathlib.Path(__file__).parent.parent.parent.absolute()
+
+# pandas 2.0+ reads the string 'None' as a missing value, which the
+# recommendation table stores literally (issue #114).
+NA_FILTER_OFF = {'recommendation-table'}
+
+@functools.lru_cache(maxsize=None)
+def _read_table(name):
+    """
+    Parse a packaged table, once.
+
+    The packaged tables do not change at run time, so the parsed frame is
+    cached here and the public loaders hand out copies of it.
+
+    Parameters
+    ----------
+    name : str
+        Table basename, without the ``.csv`` suffix.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Cached table. Callers must not modify it.
+    """
+    b = BytesIO(pkgutil.get_data(__name__, f'data/{name}.csv'))
+    df = pd.read_csv(b, na_filter=name not in NA_FILTER_OFF)
+
+    if name == 'variant-table':
+        df.Chromosome = df.Chromosome.astype(str)
+
+    return df
 
 FUNCTION_ORDER = [
     'No Function',
@@ -1136,8 +1167,7 @@ def load_allele_table():
     3  CACNA1S   c.520C>T            NaN  Malignant Hyperthermia Associated                               1-201061121-G-A       NaN                               1-201091993-G-A       NaN  False
     4  CACNA1S  c.3257G>A            NaN  Malignant Hyperthermia Associated                               1-201029943-C-T       NaN                               1-201060815-C-T       NaN  False
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/allele-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('allele-table').copy()
 
 def load_cnv_table():
     """
@@ -1161,8 +1191,7 @@ def load_cnv_table():
     3  CYP2A6  Deletion2Het
     4  CYP2A6  Deletion3Het
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/cnv-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('cnv-table').copy()
 
 def load_cpic_table():
     """
@@ -1190,8 +1219,7 @@ def load_cpic_table():
     3  CYP2C19  amitriptyline     704.0                    N06AA09, N06CA01  https://cpicpgx.org/guidelines/guideline-for-t...         A           Final            1A                  NaN  23486447;27997040
     4   CYP2D6  amitriptyline     704.0                    N06AA09, N06CA01  https://cpicpgx.org/guidelines/guideline-for-t...         A           Final            1A       Actionable PGx  23486447;27997040
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/cpic-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('cpic-table').copy()
 
 def load_diplotype_table():
     """
@@ -1215,8 +1243,7 @@ def load_diplotype_table():
     3  CACNA1S    c.520C>T/c.520C>T  Malignant Hyperthermia Susceptibility
     4  CACNA1S   c.520C>T/c.3257G>A  Malignant Hyperthermia Susceptibility
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/diplotype-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('diplotype-table').copy()
 
 def load_equation_table():
     """
@@ -1240,8 +1267,7 @@ def load_equation_table():
     3  CYP2D6          Poor Metabolizer     0 <= score < 0.25
     4  CYP2D6  Intermediate Metabolizer  0.25 <= score < 1.25
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/equation-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('equation-table').copy()
 
 def load_gene_table():
     """
@@ -1265,8 +1291,7 @@ def load_gene_table():
     3   CYP1A1    True    False     NaN      True  False             NaN         *1            *1            *1      -   15:75008882-75020951   15:74716541-74728528  75011882,75013307,75013539,75013754,75013931,7...  75013115,75013394,75013663,75013844,75014058,7...  74719541,74720966,74721198,74721413,74721590,7...  74720774,74721053,74721322,74721503,74721717,7...
     4   CYP1A2    True    False     NaN      True  False             NaN        *1A           *1A           *1A      +   15:75038183-75051941   15:74745844-74759607  75041183,75042070,75043529,75044105,75044464,7...  75041238,75042910,75043650,75044195,75044588,7...  74748844,74749729,74751188,74751764,74752123,7...  74748897,74750569,74751309,74751854,74752247,7...
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/gene-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('gene-table').copy()
 
 def load_phenotype_table():
     """
@@ -1290,8 +1315,7 @@ def load_phenotype_table():
     3     CFTR                   Unfavorable Response                         None
     4     CFTR                          Indeterminate                         None
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/phenotype-table.csv'))
-    return pd.read_csv(b)
+    return _read_table('phenotype-table').copy()
 
 def load_recommendation_table():
     """
@@ -1315,8 +1339,7 @@ def load_recommendation_table():
     3  tacrolimus  CYP3A5                   Poor Metabolizer  None       None  Initiate therapy with standard recommended dos...
     4  tacrolimus  CYP3A5                      Indeterminate  None       None                                               None
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/recommendation-table.csv'))
-    return pd.read_csv(b, na_filter=False)
+    return _read_table('recommendation-table').copy()
 
 def load_variant_table():
     """
@@ -1342,10 +1365,7 @@ def load_variant_table():
     <BLANKLINE>
     [5 rows x 13 columns]
     """
-    b = BytesIO(pkgutil.get_data(__name__, 'data/variant-table.csv'))
-    df = pd.read_csv(b)
-    df.Chromosome = df.Chromosome.astype(str)
-    return df
+    return _read_table('variant-table').copy()
 
 def predict_phenotype(gene, a, b):
     """
