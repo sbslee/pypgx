@@ -122,11 +122,11 @@ def build_definition_table(gene, assembly='GRCh37'):
         if r.SV or pd.isna(r[f'{assembly}Core']):
             continue
 
-        data[r.StarAllele] = [
-            '0' if pd.isna(r[f'{assembly}Core']) else
-            '1' if x in r[f'{assembly}Core'].split(',') else
-            '0' for x in variants
-        ]
+        # The rows with no core variants are skipped above, so the only
+        # question left per variant is membership. Split the field once per
+        # allele instead of once per allele per variant.
+        core = set(r[f'{assembly}Core'].split(','))
+        data[r.StarAllele] = ['1' if x in core else '0' for x in variants]
 
     df2 = load_variant_table()
     df2 = df2[df2.Gene == gene]
