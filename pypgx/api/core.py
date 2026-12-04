@@ -1107,9 +1107,6 @@ def list_variants(gene, alleles=None, mode='all', assembly='GRCh37'):
     if not is_target_gene(gene):
         raise sdk.utils.NotTargetGeneError(gene)
 
-    allele_table = load_allele_table()
-    allele_table = allele_table[allele_table.Gene == gene]
-
     core_variants = []
     tag_variants = []
 
@@ -1120,19 +1117,9 @@ def list_variants(gene, alleles=None, mode='all', assembly='GRCh37'):
         alleles = [alleles]
 
     for allele in alleles:
-        df = allele_table[allele_table.StarAllele == allele]
-
-        if df.empty:
-            raise sdk.utils.AlleleNotFoundError(gene, allele)
-
-        c = df[f'{assembly}Core'].values[0]
-        t = df[f'{assembly}Tag'].values[0]
-
-        if not pd.isna(c):
-            core_variants += c.split(',')
-
-        if not pd.isna(t):
-            tag_variants += t.split(',')
+        c, t = _allele_variants(gene, allele, assembly)
+        core_variants += c
+        tag_variants += t
 
     if mode == 'all':
         results = core_variants + tag_variants
@@ -1144,6 +1131,64 @@ def list_variants(gene, alleles=None, mode='all', assembly='GRCh37'):
         raise ValueError(f'Incorrect mode: {mode}')
 
     return common.sort_variants(set(results))
+
+@functools.lru_cache(maxsize=None)
+def _gene_variants(gene, assembly):
+    """
+    Map each star allele of one gene to its core and tag variants.
+
+    The whole gene is resolved in a single pass over the allele table, so a
+    caller that walks many alleles of the same gene pays one filter instead
+    of one per allele.
+
+    Parameters
+    ----------
+    gene : str
+        Gene name.
+    assembly : {'GRCh37', 'GRCh38'}
+        Reference genome assembly.
+
+    Returns
+    -------
+    dict
+        Cached mapping of star allele to a ``(core, tag)`` pair of tuples.
+        Callers must not modify it.
+    """
+    df = _read_table('allele-table')
+    df = df[df.Gene == gene]
+
+    def split(variants):
+        return () if pd.isna(variants) else tuple(variants.split(','))
+
+    return {
+        r.StarAllele: (split(r[f'{assembly}Core']), split(r[f'{assembly}Tag']))
+        for _, r in df.iterrows()
+    }
+
+def _allele_variants(gene, allele, assembly):
+    """
+    Return the core and tag variants defining one star allele.
+
+    Parameters
+    ----------
+    gene : str
+        Gene name.
+    allele : str
+        Star allele name.
+    assembly : {'GRCh37', 'GRCh38'}
+        Reference genome assembly.
+
+    Returns
+    -------
+    tuple
+        The ``(core, tag)`` pair of tuples for ``allele``.
+    """
+    variants = _gene_variants(gene, assembly)
+
+    if allele not in variants:
+        raise sdk.utils.AlleleNotFoundError(gene, allele)
+
+    return variants[allele]
 
 def load_allele_table():
     """
